@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>QuickDrop TH - ส่งรูปข้ามเครื่องตรง (P2P ไม่ต้องตั้งค่า)</title>
+    <title>ส่งรูปและวิดีโอข้ามเครื่อง (QuickDrop TH) - P2P ไม่ต้องตั้งค่า</title>
     <!-- โหลด Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- โหลด Font ภาษาไทย Prompt และ JetBrains Mono สำหรับรหัสห้อง -->
@@ -20,7 +20,6 @@
             font-family: 'Prompt', sans-serif;
             background-color: #f8fafc;
             color: #0f172a;
-            /* เผื่อระยะปลอดภัยด้านล่างสำหรับ Safari / Mobile Browsers */
             padding-bottom: env(safe-area-inset-bottom, 24px);
         }
         .font-code {
@@ -57,10 +56,10 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-1.5">
-                        <h1 class="font-bold text-base sm:text-lg text-slate-900 leading-tight">QuickDrop TH</h1>
-                        <span class="text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-md">P2P ตรง</span>
+                        <h1 class="font-bold text-base sm:text-lg text-slate-900 leading-tight">ส่งรูปและวิดีโอข้ามเครื่อง</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-md">QuickDrop TH</span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500">ส่งรูปคอม ⇄ มือถือ เข้ารหัสตรงไม่ผ่านคลาวด์</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500">ย้ายรูปและวิดีโอคอม ⇄ มือถือ เข้ารหัสตรงไม่ผ่านคลาวด์</p>
                 </div>
             </div>
 
@@ -126,7 +125,7 @@
                 <!-- ฝั่งขวา: กรอกรหัสห้องของอีกเครื่องเพื่อเชื่อมต่อ -->
                 <div class="flex flex-col justify-center space-y-3">
                     <label for="input-target-code" class="block text-sm font-semibold text-slate-800">
-                        เชื่อมต่อกับอีกเครื่อง (กรอกรหัส 6 หลัก):
+                        เชื่อมต่อกับอีกเครื่อง (กรอกรหัส 4-6 หลัก):
                     </label>
                     <div class="flex gap-2">
                         <input 
@@ -140,11 +139,11 @@
                             class="font-code w-full text-center text-lg sm:text-xl font-bold tracking-[0.15em] uppercase bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-slate-900 placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
                         >
                         <button id="btn-connect-peer" type="button" class="shrink-0 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold px-5 py-3 rounded-xl text-sm sm:text-base transition shadow-xs">
-                            เชื่อมต่อ
+                            เข้าห้อง
                         </button>
                     </div>
                     <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
-                        <span>* เชื่อมต่อ 2 ทาง ส่งรูปไป-กลับได้ทันที</span>
+                        <span>* เชื่อมต่อ 2 ทาง ส่งรูปและวิดีโอได้ทันที</span>
                         <button id="btn-regenerate-code" type="button" class="text-blue-600 hover:text-blue-700 hover:underline font-medium flex items-center gap-1">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -157,17 +156,20 @@
             </div>
         </section>
 
-        <!-- ส่วนที่ 2: พื้นที่เลือกรูปและส่งไฟล์ (Upload Dropzone) -->
+        <!-- ส่วนที่ 2: พื้นที่เลือกรูป/วิดีโอ และส่งไฟล์ (Upload Dropzone) -->
         <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-slate-200/90 space-y-4">
             
-            <!-- ตัวเลือกคุณภาพการส่ง -->
+            <!-- ตัวเลือกคุณภาพการส่งรูปภาพ -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <span class="text-xs sm:text-sm font-semibold text-slate-700">โหมดการส่งรูปภาพ:</span>
+                <div>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-700">โหมดส่งรูปภาพ:</span>
+                    <span class="block text-[11px] text-slate-400">วิดีโอจะส่งเป็นไฟล์ต้นฉบับ 100% เสมอ</span>
+                </div>
                 <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-medium">
                     <label class="cursor-pointer">
                         <input type="radio" name="quality-mode" value="compressed" class="peer sr-only" checked>
                         <div class="px-3 py-1.5 rounded-lg text-center text-slate-600 peer-checked:bg-white peer-checked:text-blue-600 peer-checked:shadow-2xs transition">
-                            บีบอัดอัตโนมัติ (ส่งไวขึ้น)
+                            บีบอัดอัตโนมัติ (ส่งไว)
                         </div>
                     </label>
                     <label class="cursor-pointer">
@@ -179,50 +181,62 @@
                 </div>
             </div>
 
-            <input type="file" id="file-input" multiple accept="image/*" class="hidden">
+            <!-- รองรับทั้งรูปภาพและวิดีโอ -->
+            <input type="file" id="file-input" multiple accept="image/*,video/*" class="hidden">
             
             <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all duration-200 bg-slate-50/60 hover:bg-blue-50/40 flex flex-col items-center justify-center group">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3.5 group-hover:scale-110 transition-transform">
-                    <svg class="w-7 h-7 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                    </svg>
+                <div class="flex items-center gap-3 mb-3.5">
+                    <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
                 </div>
                 <h2 class="text-base sm:text-lg font-bold text-slate-800 mb-1">
-                    แตะเพื่อเลือกรูปภาพ หรือลากไฟล์มาวางที่นี่
+                    แตะเพื่อเลือกรูปภาพหรือวิดีโอ หรือลากไฟล์มาวาง
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-500 max-w-md">
-                    เลือกส่งได้หลายรูปพร้อมกัน หรือกด <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-sans">Ctrl+V</kbd> เพื่อวางรูปจากคลิปบอร์ด
+                    รองรับรูปภาพและวิดีโอ (MP4, MOV, WebM) เลือกได้หลายไฟล์พร้อมกัน หรือกด <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-sans">Ctrl+V</kbd> เพื่อวางรูป
                 </p>
                 <button type="button" class="mt-4 bg-blue-600 group-hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-xl text-sm shadow-sm transition">
-                    เลือกรูปภาพจากเครื่อง
+                    เลือกรูปภาพ / วิดีโอจากเครื่อง
                 </button>
             </div>
 
-            <!-- แถบแสดงสถานะการส่ง/รับข้อมูลแบบ Chunking -->
-            <div id="transfer-progress-box" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-4">
-                <div class="flex items-center justify-between text-xs sm:text-sm font-medium text-blue-900 mb-2">
+            <!-- แถบแสดงสถานะการส่ง/รับข้อมูลแบบละเอียด (เปอร์เซ็นต์, ขนาดไฟล์ MB, ความเร็ว MB/s) -->
+            <div id="transfer-progress-box" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-4 space-y-2">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-medium text-blue-900">
                     <span id="transfer-status-label" class="flex items-center gap-2 truncate pr-2">
                         <svg class="animate-spin h-4 w-4 text-blue-600 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        กำลังส่งรูปภาพ...
+                        กำลังส่งไฟล์...
                     </span>
                     <span id="transfer-percent-label" class="font-code font-bold shrink-0">0%</span>
                 </div>
                 <div class="w-full bg-blue-200/80 rounded-full h-2.5 overflow-hidden">
                     <div id="transfer-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
                 </div>
+                <div class="flex items-center justify-between text-[11px] sm:text-xs text-blue-800/80 font-code">
+                    <span id="transfer-size-label">0.0 MB / 0.0 MB</span>
+                    <span id="transfer-speed-label">0.0 MB/s</span>
+                </div>
             </div>
         </section>
 
-        <!-- ส่วนที่ 3: แกลเลอรีรูปภาพที่รับ-ส่ง (Gallery) -->
+        <!-- ส่วนที่ 3: แกลเลอรีรูปภาพและวิดีโอที่รับ-ส่ง (Gallery) -->
         <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-slate-200/90">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
                 <div class="flex items-center gap-2">
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900">รายการรูปภาพ</h2>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">รายการไฟล์สื่อ</h2>
                     <span id="gallery-count-badge" class="bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-full">
-                        0 รูป
+                        0 รายการ
                     </span>
                 </div>
 
@@ -232,29 +246,29 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                         </svg>
-                        ดาวน์โหลดทั้งหมด (.ZIP)
+                        ดาวน์โหลดทั้งหมด (.zip)
                     </button>
                     <button id="btn-clear-list" type="button" class="flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 border border-rose-200 font-medium px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                         </svg>
-                        <span>ล้างรายการ</span>
+                        <span>ล้างห้อง</span>
                     </button>
                 </div>
             </div>
 
-            <!-- สถานะเมื่อยังไม่มีรูปภาพ -->
+            <!-- สถานะเมื่อยังไม่มีไฟล์ -->
             <div id="empty-gallery-state" class="py-10 sm:py-12 text-center flex flex-col items-center justify-center text-slate-400">
                 <div class="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mb-3">
                     <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"></path>
                     </svg>
                 </div>
-                <p class="text-sm sm:text-base font-medium text-slate-500">ยังไม่มีรูปภาพในรายการ</p>
-                <p class="text-xs sm:text-sm mt-1 max-w-xs">เมื่อเชื่อมต่อกับอีกเครื่องแล้ว เลือกรูปส่งหากันได้ทันที รูปจะแสดงที่นี่พร้อมปุ่มดาวน์โหลด</p>
+                <p class="text-sm sm:text-base font-medium text-slate-500">ยังไม่มีรูปภาพหรือวิดีโอในรายการ</p>
+                <p class="text-xs sm:text-sm mt-1 max-w-xs">เมื่อเชื่อมต่อกับอีกเครื่องแล้ว เลือกรูปหรือวิดีโอส่งหากันได้ทันที ไฟล์จะแสดงที่นี่พร้อมปุ่มดาวน์โหลด</p>
             </div>
 
-            <!-- ตารางแสดงรูปภาพ -->
+            <!-- ตารางแสดงรูปภาพและวิดีโอ -->
             <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5"></div>
         </section>
 
@@ -312,7 +326,7 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                 </svg>
-                บันทึกรูปนี้ลงเครื่อง
+                ดาวน์โหลดรูปนี้ลงเครื่อง
             </button>
         </div>
     </div>
@@ -324,18 +338,20 @@
         // =========================================================================
         // 1. ค่าคงที่และตัวแปรหลักของระบบ PeerJS (WebRTC P2P)
         // =========================================================================
-        // Prefix เฉพาะของแอป QuickDrop TH เพื่อป้องกันชื่อ ID ชนกับผู้ใช้อื่นบน Public PeerJS Broker
         const APP_PEER_PREFIX = 'quickdrop-th-v1-';
         // ชุดตัวอักษรที่อ่านง่าย ไม่สับสน (ตัด 0, O, I, 1, L ออก)
         const SAFE_CHARSET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-        // ขนาดก้อนข้อมูลต่อ 1 Chunk (64KB) เพื่อความเสถียรสูงสุดบนเบราว์เซอร์มือถือ
+        // ขนาดก้อนข้อมูลต่อ 1 Chunk (64KB) เพื่อความเสถียรสำหรับทั้งรูปและวิดีโอขนาดใหญ่
         const CHUNK_SIZE = 64 * 1024;
+        // เกณฑ์ Buffer สูงสุดใน DataChannel (2MB) ก่อนชะลอการส่งเพื่อป้องกันหน่วยความจำเต็ม
+        const MAX_BUFFERED_AMOUNT = 2 * 1024 * 1024;
+        const LOW_BUFFERED_THRESHOLD = 512 * 1024;
 
         let peer = null;
         let myRoomCode = '';
-        let activeConnections = new Map(); // เก็บ DataConnection ทั้งหมดที่เชื่อมต่ออยู่ (peerId -> conn)
-        let incomingChunksBuffer = new Map(); // เก็บชิ้นส่วนไฟล์ที่กำลังรับเข้ามา (fileId -> bufferObj)
-        let galleryItems = []; // เก็บรายการรูปภาพที่ส่งและได้รับทั้งหมด
+        let activeConnections = new Map(); // peerId -> DataConnection
+        let incomingChunksBuffer = new Map(); // fileId -> buffer state
+        let galleryItems = []; // รายการรูปภาพและวิดีโอทั้งหมด
 
         // อ้างอิง DOM Elements
         const statusBadge = document.getElementById('status-badge');
@@ -397,7 +413,6 @@
             const count = openConns.length;
 
             if (count > 0) {
-                // เชื่อมต่อกับอีกเครื่องสำเร็จ (สีเขียวเข้ม)
                 statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-xs transition-all shrink-0';
                 statusDot.className = 'w-2.5 h-2.5 rounded-full bg-white animate-ring';
                 statusText.textContent = `เชื่อมต่อแล้ว (${count} เครื่อง)`;
@@ -409,9 +424,8 @@
                 peerBannerTitle.className = 'font-semibold text-emerald-900';
                 peerBannerTitle.textContent = 'เชื่อมต่อกับอีกเครื่องสำเร็จแล้ว!';
                 peerBannerDesc.className = 'text-emerald-800 mt-0.5';
-                peerBannerDesc.textContent = 'สามารถเลือกรูปภาพส่งหากันได้ทันที รูปภาพจะส่งตรงถึงอีกเครื่องโดยไม่ผ่านเซิร์ฟเวอร์';
+                peerBannerDesc.textContent = 'สามารถเลือกรูปภาพหรือวิดีโอส่งหากันได้ทันที ไฟล์จะส่งตรงถึงอีกเครื่องโดยไม่ผ่านเซิร์ฟเวอร์';
             } else if (peer && peer.open) {
-                // พร้อมเชื่อมต่อ (สีเขียวอ่อน)
                 statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs sm:text-sm font-medium transition-all shrink-0';
                 statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
                 statusText.textContent = 'พร้อมเชื่อมต่อ';
@@ -424,7 +438,6 @@
                 peerBannerDesc.className = 'text-blue-800/90 mt-0.5';
                 peerBannerDesc.innerHTML = 'นำรหัสห้อง 6 หลักไปกรอกในอีกเครื่อง หรือกด <strong>แสดง QR Code</strong> เพื่อสแกนด้วยมือถือ';
             } else {
-                // กำลังเชื่อมต่อ Broker (สีเหลือง)
                 statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs sm:text-sm font-medium transition-all shrink-0';
                 statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
                 statusText.textContent = 'กำลังเชื่อมต่อ...';
@@ -448,17 +461,42 @@
         }
 
         function formatFileSize(bytes) {
-            if (!bytes || bytes === 0) return '0 B';
-            const units = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(1024));
-            return (bytes / Math.pow(1024, i)).toFixed(1) + ' ' + units[i];
+            if (!bytes || bytes === 0) return '0.0 MB';
+            if (bytes < 1024 * 1024) {
+                return (bytes / 1024).toFixed(1) + ' KB';
+            }
+            if (bytes < 1024 * 1024 * 1024) {
+                return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            }
+            return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+        }
+
+        function updateTransferProgressUI(label, transferredBytes, totalBytes, startTimeMs) {
+            const progressBox = document.getElementById('transfer-progress-box');
+            const progressBar = document.getElementById('transfer-progress-bar');
+            const statusLabel = document.getElementById('transfer-status-label');
+            const percentLabel = document.getElementById('transfer-percent-label');
+            const sizeLabel = document.getElementById('transfer-size-label');
+            const speedLabel = document.getElementById('transfer-speed-label');
+
+            progressBox.classList.remove('hidden');
+            statusLabel.textContent = label;
+
+            const percent = totalBytes > 0 ? Math.min(100, Math.round((transferredBytes / totalBytes) * 100)) : 0;
+            progressBar.style.width = `${percent}%`;
+            percentLabel.textContent = `${percent}%`;
+            sizeLabel.textContent = `${formatFileSize(transferredBytes)} / ${formatFileSize(totalBytes)}`;
+
+            const elapsedSeconds = Math.max(0.1, (Date.now() - startTimeMs) / 1000);
+            const bytesPerSec = transferredBytes / elapsedSeconds;
+            const mbPerSec = (bytesPerSec / (1024 * 1024)).toFixed(1);
+            speedLabel.textContent = `${mbPerSec} MB/s`;
         }
 
         // =========================================================================
-        // 4. ระบบเริ่มต้น PeerJS และการจัดการ DataConnection แบบ 2 ทาง
+        // 4. ระบบเริ่มต้น PeerJS และการจัดการ DataConnection
         // =========================================================================
         function initPeerSession(autoTargetCode = null) {
-            // ปิดการเชื่อมต่อเก่าหากมีอยู่
             activeConnections.forEach(conn => {
                 try { conn.close(); } catch (e) {}
             });
@@ -474,34 +512,32 @@
 
             const fullPeerId = APP_PEER_PREFIX + myRoomCode;
 
-            // สร้าง Peer ใหม่โดยใช้ STUN Servers มาตรฐานของ Google เพื่อทะลุ NAT/4G/5G ได้ดีขึ้น
             peer = new Peer(fullPeerId, {
                 debug: 1,
                 config: {
                     iceServers: [
                         { urls: 'stun:stun.l.google.com:19302' },
                         { urls: 'stun:stun1.l.google.com:19302' },
-                        { urls: 'stun:stun2.l.google.com:19302' }
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:stun3.l.google.com:19302' },
+                        { urls: 'stun:stun4.l.google.com:19302' }
                     ]
                 }
             });
 
-            peer.on('open', (id) => {
+            peer.on('open', () => {
                 updateConnectionUI();
-                // หากเปิดลิงก์จาก QR Code (?room=XXXXXX) ให้เชื่อมต่อหาห้องเป้าหมายอัตโนมัติ
                 if (autoTargetCode && autoTargetCode !== myRoomCode) {
                     connectToTargetRoom(autoTargetCode);
                 }
             });
 
-            // เมื่อมีอีกเครื่องเชื่อมต่อเข้ามาหาเครื่องนี้
             peer.on('connection', (conn) => {
-                setupDataConnection(conn, false);
+                setupDataConnection(conn);
             });
 
             peer.on('disconnected', () => {
                 updateConnectionUI();
-                // พยายามเชื่อมต่อ Signaling Server ใหม่หากหลุด
                 if (peer && !peer.destroyed) {
                     peer.reconnect();
                 }
@@ -510,10 +546,9 @@
             peer.on('error', (err) => {
                 console.error('PeerJS Error:', err);
                 if (err.type === 'unavailable-id') {
-                    // หากบังเอิญรหัสซ้ำ ให้สุ่มใหม่ทันที
                     initPeerSession(autoTargetCode);
                 } else if (err.type === 'peer-unavailable') {
-                    showToast('ไม่พบรหัสห้องนี้ กรุณาตรวจสอบรหัส 6 หลักอีกครั้ง', 'error');
+                    showToast('ไม่พบรหัสห้องนี้ กรุณาตรวจสอบรหัสอีกครั้ง', 'error');
                 } else {
                     showToast('เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย', 'error');
                 }
@@ -521,11 +556,10 @@
             });
         }
 
-        // เชื่อมต่อไปยังรหัสห้อง 6 หลักของอีกเครื่อง
         function connectToTargetRoom(targetCode) {
             const cleanCode = targetCode.trim().toUpperCase();
-            if (!/^[A-Z0-9]{6}$/.test(cleanCode)) {
-                showToast('กรุณากรอกรหัสห้อง 6 หลักให้ถูกต้อง', 'error');
+            if (!/^[A-Z0-9]{4,6}$/.test(cleanCode)) {
+                showToast('กรุณากรอกรหัสห้อง 4-6 หลักให้ถูกต้อง', 'error');
                 return;
             }
             if (cleanCode === myRoomCode) {
@@ -543,18 +577,16 @@
             const conn = peer.connect(targetPeerId, {
                 reliable: true
             });
-            setupDataConnection(conn, true);
+            setupDataConnection(conn);
         }
 
-        // ตั้งค่า Event Listeners สำหรับช่องทางรับ-ส่งข้อมูล (DataConnection)
-        function setupDataConnection(conn, isInitiator) {
+        function setupDataConnection(conn) {
             conn.on('open', () => {
                 activeConnections.set(conn.peer, conn);
                 updateConnectionUI();
                 const remoteShortCode = conn.peer.replace(APP_PEER_PREFIX, '');
                 showToast(`เชื่อมต่อกับห้อง ${remoteShortCode} สำเร็จ!`, 'success');
                 
-                // ล้างพารามิเตอร์ ?room= ออกจาก URL หลังเชื่อมต่อสำเร็จเพื่อความสะอาด
                 try {
                     const cleanUrl = window.location.origin + window.location.pathname;
                     window.history.replaceState({}, '', cleanUrl);
@@ -579,25 +611,26 @@
         }
 
         // =========================================================================
-        // 5. ระบบบีบอัดรูปภาพ และการแบ่งส่งไฟล์เป็นก้อนย่อย (Chunking)
+        // 5. การเตรียมไฟล์รูปภาพ/วิดีโอ และการส่งแบบ Chunking + Backpressure Control
         // =========================================================================
-        function prepareImageFile(file, compressMode) {
+        function prepareMediaFile(file, compressImageMode) {
+            const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(file.name);
+            const mediaCategory = isVideo ? 'video' : 'image';
+
             return new Promise((resolve, reject) => {
-                // หากเลือกโหมดต้นฉบับ หรือเป็นไฟล์ GIF ให้ส่งไฟล์ตรงตามต้นฉบับ
-                if (compressMode === 'original' || file.type === 'image/gif') {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve({
-                        arrayBuffer: reader.result,
+                // วิดีโอ หรือรูปภาพโหมดต้นฉบับ หรือไฟล์ GIF -> ส่งไฟล์ Blob ต้นฉบับโดยตรง (ประหยัด RAM สำหรับวิดีโอขนาดใหญ่)
+                if (isVideo || compressImageMode === 'original' || file.type === 'image/gif') {
+                    resolve({
+                        blob: file,
                         fileName: file.name,
-                        mimeType: file.type || 'image/jpeg',
-                        sizeBytes: file.size
+                        mimeType: file.type || (isVideo ? 'video/mp4' : 'image/jpeg'),
+                        sizeBytes: file.size,
+                        mediaCategory: mediaCategory
                     });
-                    reader.onerror = () => reject(new Error('อ่านไฟล์ไม่สำเร็จ'));
-                    reader.readAsArrayBuffer(file);
                     return;
                 }
 
-                // โหมดบีบอัดอัตโนมัติ (ปรับขนาดสูงสุด 1600px คุณภาพ 85%)
+                // รูปภาพโหมดบีบอัดอัตโนมัติ (ปรับขนาดสูงสุด 1600px คุณภาพ 85%)
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const img = new Image();
@@ -629,14 +662,13 @@
                                 reject(new Error('บีบอัดรูปภาพไม่สำเร็จ'));
                                 return;
                             }
-                            blob.arrayBuffer().then(buf => {
-                                const baseName = file.name.replace(/\.[^/.]+$/, "");
-                                resolve({
-                                    arrayBuffer: buf,
-                                    fileName: `${baseName}.jpg`,
-                                    mimeType: 'image/jpeg',
-                                    sizeBytes: buf.byteLength
-                                });
+                            const baseName = file.name.replace(/\.[^/.]+$/, "");
+                            resolve({
+                                blob: blob,
+                                fileName: `${baseName}.jpg`,
+                                mimeType: 'image/jpeg',
+                                sizeBytes: blob.size,
+                                mediaCategory: 'image'
                             });
                         }, 'image/jpeg', 0.85);
                     };
@@ -648,57 +680,98 @@
             });
         }
 
-        // ส่งไฟล์รูปภาพทั้งหมดที่เลือกผ่าน DataConnection แบบแบ่งก้อน (Chunking)
-        async function sendImagesToConnectedPeers(files) {
+        // ฟังก์ชันรอให้ Buffer ของ DataChannel ระบายออกก่อนส่งก้อนถัดไป (Backpressure Control)
+        function waitForDataChannelDrain(conn) {
+            return new Promise((resolve) => {
+                const dc = conn.dataChannel;
+                if (!dc || dc.bufferedAmount <= MAX_BUFFERED_AMOUNT) {
+                    resolve();
+                    return;
+                }
+
+                // ใช้ bufferedAmountLowThreshold ร่วมกับ fallback timer เพื่อความแม่นยำทุกเบราว์เซอร์
+                let resolved = false;
+                const finish = () => {
+                    if (resolved) return;
+                    resolved = true;
+                    dc.removeEventListener('bufferedamountlow', onLow);
+                    clearInterval(pollTimer);
+                    resolve();
+                };
+
+                const onLow = () => finish();
+                try {
+                    dc.bufferedAmountLowThreshold = LOW_BUFFERED_THRESHOLD;
+                    dc.addEventListener('bufferedamountlow', onLow);
+                } catch (e) {}
+
+                const pollTimer = setInterval(() => {
+                    if (!conn.open || dc.bufferedAmount <= LOW_BUFFERED_THRESHOLD) {
+                        finish();
+                    }
+                }, 20);
+            });
+        }
+
+        // ส่งไฟล์รูปภาพและวิดีโอไปยังเครื่องที่เชื่อมต่ออยู่
+        async function sendMediaFilesToPeers(files) {
             const openConns = Array.from(activeConnections.values()).filter(c => c.open);
             if (openConns.length === 0) {
                 showToast('ยังไม่ได้เชื่อมต่อกับอีกเครื่อง กรุณากรอกรหัสห้องหรือสแกน QR ก่อนส่ง', 'error');
                 return;
             }
 
-            const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
-            if (imageFiles.length === 0) {
-                showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'error');
+            const validFiles = Array.from(files).filter(f => 
+                f.type.startsWith('image/') || 
+                f.type.startsWith('video/') || 
+                /\.(mp4|mov|webm|mkv|avi|m4v|jpg|jpeg|png|webp|gif)$/i.test(f.name)
+            );
+
+            if (validFiles.length === 0) {
+                showToast('กรุณาเลือกไฟล์รูปภาพหรือวิดีโอเท่านั้น', 'error');
                 return;
             }
 
             const compressMode = document.querySelector('input[name="quality-mode"]:checked').value;
             const progressBox = document.getElementById('transfer-progress-box');
             const progressBar = document.getElementById('transfer-progress-bar');
-            const statusLabel = document.getElementById('transfer-status-label');
-            const percentLabel = document.getElementById('transfer-percent-label');
 
-            progressBox.classList.remove('hidden');
-
-            for (let i = 0; i < imageFiles.length; i++) {
-                const rawFile = imageFiles[i];
+            for (let i = 0; i < validFiles.length; i++) {
+                const rawFile = validFiles[i];
                 try {
-                    statusLabel.textContent = `กำลังเตรียมรูปที่ ${i + 1}/${imageFiles.length}: ${rawFile.name}`;
-                    progressBar.style.width = '0%';
-                    percentLabel.textContent = '0%';
+                    const startTime = Date.now();
+                    updateTransferProgressUI(
+                        `กำลังเตรียมไฟล์ ${i + 1}/${validFiles.length}: ${rawFile.name}`,
+                        0,
+                        rawFile.size,
+                        startTime
+                    );
 
-                    const prepared = await prepareImageFile(rawFile, compressMode);
+                    const prepared = await prepareMediaFile(rawFile, compressMode);
                     const fileId = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-                    const totalBytes = prepared.arrayBuffer.byteLength;
-                    const totalChunks = Math.ceil(totalBytes / CHUNK_SIZE);
+                    const totalBytes = prepared.sizeBytes;
+                    const totalChunks = Math.max(1, Math.ceil(totalBytes / CHUNK_SIZE));
+                    const typeText = prepared.mediaCategory === 'video' ? 'วิดีโอ' : 'รูปภาพ';
 
-                    // 1. ส่ง Header แจ้งเริ่มส่งไฟล์
+                    // 1. ส่ง Metadata แจ้งเริ่มส่งไฟล์ (ใช้ fileId เดียวกันทั้ง 2 เครื่องเพื่อซิงค์การลบ)
                     const metaPacket = {
                         type: 'file-meta',
                         fileId: fileId,
                         fileName: prepared.fileName,
                         mimeType: prepared.mimeType,
                         sizeBytes: totalBytes,
-                        totalChunks: totalChunks
+                        totalChunks: totalChunks,
+                        mediaCategory: prepared.mediaCategory
                     };
                     openConns.forEach(conn => conn.send(metaPacket));
 
-                    // 2. ทยอยส่ง Chunk ทีละก้อนเพื่อไม่ให้ WebRTC Buffer เต็มบนมือถือ
-                    statusLabel.textContent = `กำลังส่งรูปที่ ${i + 1}/${imageFiles.length}: ${prepared.fileName}`;
+                    // 2. อ่านไฟล์ทีละ Chunk จาก Blob (ไม่โหลดทั้งไฟล์ 500MB เข้า RAM พร้อมกัน) และส่งออก
+                    const sendStartTime = Date.now();
                     for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
                         const start = chunkIndex * CHUNK_SIZE;
                         const end = Math.min(start + CHUNK_SIZE, totalBytes);
-                        const chunkBuffer = prepared.arrayBuffer.slice(start, end);
+                        const sliceBlob = prepared.blob.slice(start, end);
+                        const chunkBuffer = await sliceBlob.arrayBuffer();
 
                         const chunkPacket = {
                             type: 'file-chunk',
@@ -707,73 +780,77 @@
                             data: chunkBuffer
                         };
 
-                        // หน่วงเวลาเล็กน้อยหาก Buffer ของ WebRTC ใกล้เต็ม
                         for (const conn of openConns) {
-                            if (conn.dataChannel && conn.dataChannel.bufferedAmount > 2 * 1024 * 1024) {
-                                await new Promise(r => setTimeout(r, 40));
-                            }
+                            if (!conn.open) continue;
+                            await waitForDataChannelDrain(conn);
                             conn.send(chunkPacket);
                         }
 
-                        const percent = Math.round(((chunkIndex + 1) / totalChunks) * 100);
-                        progressBar.style.width = `${percent}%`;
-                        percentLabel.textContent = `${percent}%`;
-
-                        // ให้ UI ได้หายใจทุกๆ 8 chunks
-                        if (chunkIndex % 8 === 0) {
-                            await new Promise(r => setTimeout(r, 5));
+                        // อัปเดตแถบความคืบหน้าทุกๆ 4 chunks หรือ chunk สุดท้าย
+                        if (chunkIndex % 4 === 0 || chunkIndex === totalChunks - 1) {
+                            updateTransferProgressUI(
+                                `กำลังส่ง${typeText} (${i + 1}/${validFiles.length}): ${prepared.fileName}`,
+                                end,
+                                totalBytes,
+                                sendStartTime
+                            );
                         }
                     }
 
-                    // 3. เพิ่มรูปที่ส่งออกไปลงในรายการของเครื่องตัวเองด้วย
-                    const localBlob = new Blob([prepared.arrayBuffer], { type: prepared.mimeType });
+                    // 3. เพิ่มรายการลงแกลเลอรีของเครื่องตัวเองด้วย
                     addGalleryItem({
                         id: fileId,
                         fileName: prepared.fileName,
                         mimeType: prepared.mimeType,
                         sizeBytes: totalBytes,
-                        blob: localBlob,
-                        objectUrl: URL.createObjectURL(localBlob),
-                        direction: 'sent', // ส่งจากเครื่องนี้
+                        mediaCategory: prepared.mediaCategory,
+                        blob: prepared.blob,
+                        objectUrl: URL.createObjectURL(prepared.blob),
+                        direction: 'sent',
                         timestamp: Date.now()
                     });
 
                 } catch (err) {
-                    console.error('Send image error:', err);
+                    console.error('Send media error:', err);
                     showToast(`ส่งไฟล์ ${rawFile.name} ไม่สำเร็จ`, 'error');
                 }
             }
 
-            showToast(`ส่งรูปภาพสำเร็จ ${imageFiles.length} รูป!`, 'success');
+            showToast(`ส่งไฟล์สำเร็จ ${validFiles.length} รายการ!`, 'success');
             setTimeout(() => {
                 progressBox.classList.add('hidden');
                 progressBar.style.width = '0%';
-            }, 1000);
+            }, 1200);
         }
 
-        // รับข้อมูล Chunk จากอีกเครื่องและประกอบกลับเป็นรูปภาพ
+        // รับข้อมูล Chunk จากอีกเครื่องและประกอบกลับเป็นรูปภาพหรือวิดีโอ
         function handleIncomingData(payload) {
             if (!payload || !payload.type) return;
 
             const progressBox = document.getElementById('transfer-progress-box');
             const progressBar = document.getElementById('transfer-progress-bar');
-            const statusLabel = document.getElementById('transfer-status-label');
-            const percentLabel = document.getElementById('transfer-percent-label');
 
             if (payload.type === 'file-meta') {
+                const isVideo = payload.mediaCategory === 'video' || (payload.mimeType && payload.mimeType.startsWith('video/'));
                 incomingChunksBuffer.set(payload.fileId, {
                     fileName: payload.fileName,
                     mimeType: payload.mimeType,
                     sizeBytes: payload.sizeBytes,
                     totalChunks: payload.totalChunks,
+                    mediaCategory: isVideo ? 'video' : 'image',
                     receivedCount: 0,
+                    receivedBytes: 0,
+                    startTime: Date.now(),
                     chunks: new Array(payload.totalChunks)
                 });
 
-                progressBox.classList.remove('hidden');
-                statusLabel.textContent = `กำลังรับรูปภาพ: ${payload.fileName}`;
-                progressBar.style.width = '0%';
-                percentLabel.textContent = '0%';
+                const typeText = isVideo ? 'วิดีโอ' : 'รูปภาพ';
+                updateTransferProgressUI(
+                    `กำลังรับ${typeText}: ${payload.fileName}`,
+                    0,
+                    payload.sizeBytes,
+                    Date.now()
+                );
 
             } else if (payload.type === 'file-chunk') {
                 const entry = incomingChunksBuffer.get(payload.fileId);
@@ -781,14 +858,23 @@
 
                 entry.chunks[payload.chunkIndex] = payload.data;
                 entry.receivedCount++;
+                entry.receivedBytes += payload.data.byteLength || 0;
 
-                const percent = Math.round((entry.receivedCount / entry.totalChunks) * 100);
-                progressBar.style.width = `${percent}%`;
-                percentLabel.textContent = `${percent}%`;
+                if (entry.receivedCount % 4 === 0 || entry.receivedCount === entry.totalChunks) {
+                    const typeText = entry.mediaCategory === 'video' ? 'วิดีโอ' : 'รูปภาพ';
+                    updateTransferProgressUI(
+                        `กำลังรับ${typeText}: ${entry.fileName}`,
+                        Math.min(entry.receivedBytes, entry.sizeBytes),
+                        entry.sizeBytes,
+                        entry.startTime
+                    );
+                }
 
                 // เมื่อรับครบทุกก้อนแล้ว ให้รวมเป็น Blob และแสดงบนหน้าจอทันที
                 if (entry.receivedCount === entry.totalChunks) {
                     const completeBlob = new Blob(entry.chunks, { type: entry.mimeType });
+                    // ล้าง array chunks ในหน่วยความจำทันทีหลังรวมเป็น Blob
+                    entry.chunks = null;
                     const objectUrl = URL.createObjectURL(completeBlob);
 
                     addGalleryItem({
@@ -796,35 +882,94 @@
                         fileName: entry.fileName,
                         mimeType: entry.mimeType,
                         sizeBytes: entry.sizeBytes,
+                        mediaCategory: entry.mediaCategory,
                         blob: completeBlob,
                         objectUrl: objectUrl,
-                        direction: 'received', // ได้รับจากอีกเครื่อง
+                        direction: 'received',
                         timestamp: Date.now()
                     });
 
                     incomingChunksBuffer.delete(payload.fileId);
-                    showToast(`ได้รับรูปภาพ "${entry.fileName}" แล้ว!`, 'success');
+                    const typeText = entry.mediaCategory === 'video' ? 'วิดีโอ' : 'รูปภาพ';
+                    showToast(`ได้รับ${typeText} "${entry.fileName}" แล้ว!`, 'success');
 
                     setTimeout(() => {
                         if (incomingChunksBuffer.size === 0) {
                             progressBox.classList.add('hidden');
                             progressBar.style.width = '0%';
                         }
-                    }, 800);
+                    }, 1000);
+                }
+            } else if (payload.type === 'delete-item' && payload.itemId) {
+                // รับคำสั่งลบรายไฟล์จากอีกเครื่อง
+                const removed = removeGalleryItemLocal(payload.itemId);
+                if (removed) {
+                    showToast('อีกเครื่องลบไฟล์ 1 รายการ', 'info');
+                }
+            } else if (payload.type === 'clear-all') {
+                // รับคำสั่งล้างห้องจากอีกเครื่อง
+                if (galleryItems.length > 0) {
+                    clearAllGalleryItemsLocal();
+                    showToast('อีกเครื่องสั่งล้างห้องแล้ว', 'info');
                 }
             }
         }
 
         // =========================================================================
-        // 6. การแสดงผลแกลเลอรีและการดาวน์โหลดลงเครื่อง
+        // 6. การแสดงผลแกลเลอรี (รูปภาพ & ตัวเล่นวิดีโอในตัว) และการดาวน์โหลด/ลบซิงค์ 2 เครื่อง
         // =========================================================================
+        function sendControlMessageToPeers(controlPayload) {
+            activeConnections.forEach((conn) => {
+                if (conn.open) {
+                    try {
+                        conn.send(controlPayload);
+                    } catch (err) {
+                        console.error('Failed to send control message:', err);
+                    }
+                }
+            });
+        }
+
+        function removeGalleryItemLocal(itemId) {
+            const index = galleryItems.findIndex(item => item.id === itemId);
+            if (index === -1) return false;
+
+            const [removedItem] = galleryItems.splice(index, 1);
+            if (removedItem && removedItem.objectUrl) {
+                try { URL.revokeObjectURL(removedItem.objectUrl); } catch (e) {}
+            }
+            renderGallery();
+            return true;
+        }
+
+        function clearAllGalleryItemsLocal() {
+            galleryItems.forEach(item => {
+                if (item.objectUrl) {
+                    try { URL.revokeObjectURL(item.objectUrl); } catch (e) {}
+                }
+            });
+            galleryItems = [];
+            renderGallery();
+        }
+
+        function deleteItemEverywhere(itemId) {
+            const removed = removeGalleryItemLocal(itemId);
+            if (removed) {
+                sendControlMessageToPeers({
+                    type: 'delete-item',
+                    itemId: itemId
+                });
+                showToast('ลบไฟล์ออกจากทั้ง 2 เครื่องแล้ว', 'info');
+            }
+        }
+
         function addGalleryItem(item) {
-            galleryItems.unshift(item); // รูปใหม่ล่าสุดอยู่บนสุด
+            galleryItems.unshift(item);
             renderGallery();
         }
 
         function renderGallery() {
-            galleryCountBadge.textContent = `${galleryItems.length} รูป`;
+            galleryCountBadge.textContent = `${galleryItems.length} รายการ`;
 
             if (galleryItems.length === 0) {
                 emptyGalleryState.classList.remove('hidden');
@@ -839,41 +984,95 @@
 
             galleryItems.forEach((item) => {
                 const isReceived = item.direction === 'received';
-                const badgeHtml = isReceived
-                    ? `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded-md">↓ ได้รับจากอีกเครื่อง</span>`
-                    : `<span class="inline-flex items-center gap-1 bg-slate-200/80 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md">↑ ส่งจากเครื่องนี้</span>`;
+                const isVideo = item.mediaCategory === 'video';
+
+                const directionBadge = isReceived
+                    ? `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded-md shadow-2xs">↓ ได้รับจากอีกเครื่อง</span>`
+                    : `<span class="inline-flex items-center gap-1 bg-slate-200/90 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md shadow-2xs">↑ ส่งจากเครื่องนี้</span>`;
+
+                const typeBadge = isVideo
+                    ? `<span class="inline-flex items-center gap-1 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-2xs">🎬 วิดีโอ</span>`
+                    : '';
 
                 const card = document.createElement('div');
-                card.className = 'bg-slate-50 border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col shadow-2xs hover:shadow-md transition-shadow group';
+                card.className = 'bg-slate-50 border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col justify-between shadow-2xs hover:shadow-md transition-shadow group';
 
-                card.innerHTML = `
-                    <div class="relative aspect-square bg-slate-200/50 overflow-hidden cursor-pointer img-preview-trigger">
-                        <img src="${item.objectUrl}" alt="${item.fileName}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                        <div class="absolute top-2.5 left-2.5 shadow-xs">
-                            ${badgeHtml}
+                if (isVideo) {
+                    // การ์ดสำหรับวิดีโอ: มีตัวเล่นวิดีโอ <video controls playsinline preload="metadata"> + ปุ่มลบรายไฟล์
+                    card.innerHTML = `
+                        <div>
+                            <div class="relative aspect-video bg-slate-900 overflow-hidden">
+                                <video 
+                                    src="${item.objectUrl}" 
+                                    controls 
+                                    playsinline 
+                                    preload="metadata" 
+                                    class="w-full h-full object-contain bg-black"
+                                ></video>
+                                <div class="absolute top-2 left-2 flex items-center gap-1.5 pointer-events-none">
+                                    ${directionBadge}
+                                    ${typeBadge}
+                                </div>
+                                <button type="button" title="ลบวิดีโอนี้ทั้ง 2 เครื่อง" class="btn-delete-single absolute top-2 right-2 w-8 h-8 rounded-full bg-slate-900/75 hover:bg-rose-600 active:scale-90 text-white flex items-center justify-center shadow-md backdrop-blur-xs transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="px-3.5 pt-2.5 pb-1 flex items-center justify-between gap-2 text-xs text-slate-600">
+                                <span class="truncate font-medium text-slate-800" title="${item.fileName}">${item.fileName}</span>
+                                <span class="shrink-0 bg-slate-200/70 text-slate-700 font-code font-semibold px-2 py-0.5 rounded-md text-[11px]">${formatFileSize(item.sizeBytes)}</span>
+                            </div>
                         </div>
-                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2.5 text-white text-[11px] flex justify-between items-end">
-                            <span class="truncate max-w-[68%] font-medium">${item.fileName}</span>
-                            <span class="opacity-90 shrink-0">${formatFileSize(item.sizeBytes)}</span>
+
+                        <div class="p-3 bg-white mt-1">
+                            <button type="button" class="btn-save-single w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 shadow-xs shadow-indigo-600/20 transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                ดาวน์โหลดวิดีโอ
+                            </button>
                         </div>
-                    </div>
+                    `;
+                } else {
+                    // การ์ดสำหรับรูปภาพ: แตะดูเต็มจอ + ปุ่มลบรายไฟล์ + ปุ่มดาวน์โหลดรูป
+                    card.innerHTML = `
+                        <div class="relative aspect-square bg-slate-200/50 overflow-hidden cursor-pointer img-preview-trigger">
+                            <img src="${item.objectUrl}" alt="${item.fileName}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                                ${directionBadge}
+                            </div>
+                            <button type="button" title="ลบรูปนี้ทั้ง 2 เครื่อง" class="btn-delete-single absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-slate-900/70 hover:bg-rose-600 active:scale-90 text-white flex items-center justify-center shadow-md backdrop-blur-xs transition z-10">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2.5 text-white text-[11px] flex justify-between items-end">
+                                <span class="truncate max-w-[68%] font-medium">${item.fileName}</span>
+                                <span class="opacity-95 font-code shrink-0">${formatFileSize(item.sizeBytes)}</span>
+                            </div>
+                        </div>
 
-                    <div class="p-3 bg-white flex flex-col gap-2">
-                        <button type="button" class="btn-save-single w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 shadow-xs shadow-blue-600/20 transition">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                            </svg>
-                            ดาวน์โหลด
-                        </button>
-                    </div>
-                `;
+                        <div class="p-3 bg-white">
+                            <button type="button" class="btn-save-single w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 shadow-xs shadow-blue-600/20 transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                ดาวน์โหลดรูป
+                            </button>
+                        </div>
+                    `;
 
-                // คลิกที่รูปเพื่อดูภาพใหญ่
-                card.querySelector('.img-preview-trigger').addEventListener('click', () => {
-                    openLightbox(item);
+                    card.querySelector('.img-preview-trigger').addEventListener('click', () => {
+                        openLightbox(item);
+                    });
+                }
+
+                card.querySelector('.btn-delete-single').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteItemEverywhere(item.id);
                 });
 
-                // คลิกปุ่มดาวน์โหลดลงเครื่องทันที
                 card.querySelector('.btn-save-single').addEventListener('click', () => {
                     downloadBlobToDevice(item.objectUrl, item.fileName);
                 });
@@ -885,13 +1084,14 @@
         function downloadBlobToDevice(objectUrl, fileName) {
             const link = document.createElement('a');
             link.href = objectUrl;
-            link.download = fileName || `quickdrop_${Date.now()}.jpg`;
+            link.download = fileName || `quickdrop_${Date.now()}`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             showToast(`กำลังดาวน์โหลด "${fileName}"`, 'success');
         }
 
+        // รวมไฟล์ทั้งหมดเป็น .zip โดยใช้โหมด STORE (ไม่บีบอัดซ้ำ) เพื่อให้รวมวิดีโอได้รวดเร็วและไม่กิน CPU
         async function downloadAllAsZip() {
             if (galleryItems.length === 0) return;
 
@@ -903,22 +1103,25 @@
             const btn = document.getElementById('btn-download-zip');
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = `<span class="animate-pulse">กำลังสร้างไฟล์ ZIP...</span>`;
+            btn.innerHTML = `<span class="animate-pulse">กำลังรวมไฟล์ .ZIP...</span>`;
 
             try {
                 const zip = new JSZip();
                 galleryItems.forEach((item, index) => {
                     const safeName = `${index + 1}_${item.fileName}`;
-                    zip.file(safeName, item.blob);
+                    zip.file(safeName, item.blob, { compression: 'STORE' });
                 });
 
-                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const zipBlob = await zip.generateAsync({ 
+                    type: 'blob',
+                    compression: 'STORE'
+                });
                 const zipUrl = URL.createObjectURL(zipBlob);
                 downloadBlobToDevice(zipUrl, `QuickDrop_${myRoomCode}.zip`);
-                setTimeout(() => URL.revokeObjectURL(zipUrl), 10000);
+                setTimeout(() => URL.revokeObjectURL(zipUrl), 15000);
             } catch (err) {
                 console.error('ZIP Error:', err);
-                showToast('ไม่สามารถรวมไฟล์ ZIP ได้ กรุณากดโหลดทีละรูป', 'error');
+                showToast('ไม่สามารถรวมไฟล์ ZIP ได้ (ไฟล์อาจมีขนาดใหญ่มาก) กรุณากดโหลดทีละรายการ', 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
@@ -1007,14 +1210,14 @@
                 showToast(`สุ่มรหัสห้องใหม่เป็น ${myRoomCode} แล้ว`, 'info');
             });
 
-            // อัปโหลดรูปภาพ (Click, Drag & Drop, Paste)
+            // อัปโหลดรูปภาพและวิดีโอ (Click, Drag & Drop, Paste)
             const dropzone = document.getElementById('dropzone');
             const fileInput = document.getElementById('file-input');
 
             dropzone.addEventListener('click', () => fileInput.click());
             fileInput.addEventListener('change', (e) => {
                 if (e.target.files && e.target.files.length > 0) {
-                    sendImagesToConnectedPeers(e.target.files);
+                    sendMediaFilesToPeers(e.target.files);
                     fileInput.value = '';
                 }
             });
@@ -1037,27 +1240,24 @@
 
             dropzone.addEventListener('drop', (e) => {
                 if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    sendImagesToConnectedPeers(e.dataTransfer.files);
+                    sendMediaFilesToPeers(e.dataTransfer.files);
                 }
             });
 
             window.addEventListener('paste', (e) => {
                 if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
-                    sendImagesToConnectedPeers(e.clipboardData.files);
+                    sendMediaFilesToPeers(e.clipboardData.files);
                 }
             });
 
-            // ดาวน์โหลดทั้งหมด (.ZIP)
+            // ดาวน์โหลดทั้งหมด (.zip)
             document.getElementById('btn-download-zip').addEventListener('click', downloadAllAsZip);
 
-            // ล้างรายการรูปภาพ
+            // ล้างห้องและซิงค์คำสั่งลบไปยังอีกเครื่องพร้อมคืนหน่วยความจำ Object URLs
             document.getElementById('btn-clear-list').addEventListener('click', () => {
-                galleryItems.forEach(item => {
-                    try { URL.revokeObjectURL(item.objectUrl); } catch (e) {}
-                });
-                galleryItems = [];
-                renderGallery();
-                showToast('ล้างรายการรูปภาพเรียบร้อย', 'info');
+                clearAllGalleryItemsLocal();
+                sendControlMessageToPeers({ type: 'clear-all' });
+                showToast('ล้างห้องออกจากทั้ง 2 เครื่องเรียบร้อย', 'info');
             });
 
             // ปิด Lightbox
@@ -1074,10 +1274,9 @@
         window.addEventListener('DOMContentLoaded', () => {
             bindUIEvents();
 
-            // ตรวจสอบว่าเปิดลิงก์มาจาก QR Code (?room=XXXXXX) หรือไม่
             const urlParams = new URLSearchParams(window.location.search);
             const roomFromUrl = urlParams.get('room');
-            const validTarget = (roomFromUrl && /^[A-Za-z0-9]{6}$/.test(roomFromUrl.trim()))
+            const validTarget = (roomFromUrl && /^[A-Za-z0-9]{4,6}$/.test(roomFromUrl.trim()))
                 ? roomFromUrl.trim().toUpperCase()
                 : null;
 
