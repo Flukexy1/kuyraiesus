@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ส่งรูปข้ามเครื่อง - ย้ายรูปคอมไปมือถือทันที</title>
+    <!-- โหลด Tailwind CSS สำหรับตกแต่ง UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Font ภาษาไทย Prompt และ Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลด QRCode.js สำหรับสร้าง QR Code เข้าห้อง -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- โหลด JSZip สำหรับดาวน์โหลดรูปทั้งหมดเป็นไฟล์ ZIP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .drag-active {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+            transform: scale(1.01);
+        }
+        /* ซ่อน Scrollbar แนวนอน */
+        html, body {
+            overflow-x: hidden;
+        }
+        /* แอนิเมชันโหลด */
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- แถบด้านบน (Navbar) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl text-slate-900 leading-tight">ส่งรูปข้ามเครื่อง</h1>
+                    <p class="text-xs text-slate-500">ย้ายรูปคอม ⇄ มือถือ รวดเร็วทันใจ</p>
+                </div>
+            </div>
+
+            <!-- สถานะการเชื่อมต่อเรียลไทม์ -->
+            <div id="connection-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs sm:text-sm font-medium transition-colors">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="status-text">กำลังเชื่อมต่อ...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- คำแนะนำสั้นๆ -->
+        <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-4 flex items-start sm:items-center gap-3 text-blue-900">
+            <div class="p-2 bg-blue-100 rounded-xl text-blue-600 shrink-0 mt-0.5 sm:mt-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <p class="text-sm sm:text-base leading-relaxed">
+                <strong>วิธีใช้ง่ายๆ:</strong> เปิดเว็บนี้ทั้งในคอมและมือถือ จากนั้น<strong>กรอกรหัสห้องเดียวกัน</strong> หรือกด<strong>สแกน QR Code</strong> แล้วเลือกรูปส่งหากันได้ทันที ไม่ต้องล็อกอิน!
+            </p>
+        </div>
+
+        <!-- ส่วนที่ 1: จัดการห้องเชื่อมต่อ (Room Control) -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                
+                <!-- ฝั่งซ้าย: รหัสห้องปัจจุบัน -->
+                <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/60 flex flex-col items-center text-center">
+                    <div class="flex items-center gap-2 text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">
+                        <span>รหัสห้องของคุณ</span>
+                        <span id="device-count-badge" class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[11px] font-semibold">
+                            1 เครื่องในห้อง
+                        </span>
+                    </div>
+                    
+                    <div id="current-room-code" class="text-4xl sm:text-5xl font-bold tracking-[0.15em] text-blue-600 my-2 select-all font-mono">
+                        ------
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2 w-full mt-2">
+                        <button id="btn-copy-code" type="button" class="flex-1 min-w-[120px] flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 font-medium py-2.5 px-3 rounded-xl text-sm transition shadow-xs">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                            </svg>
+                            คัดลอกรหัส
+                        </button>
+                        <button id="btn-show-qr" type="button" class="flex-1 min-w-[130px] flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-medium py-2.5 px-3 rounded-xl text-sm transition shadow-sm shadow-blue-600/20">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                            </svg>
+                            สแกน QR Code
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ฝั่งขวา: เข้าร่วมห้องอื่น -->
+                <div class="flex flex-col justify-center space-y-3">
+                    <label for="input-room-code" class="block text-sm font-semibold text-slate-700">
+                        ต้องการเชื่อมต่อกับเครื่องอื่น? กรอกรหัสห้องที่นี่:
+                    </label>
+                    <div class="flex gap-2">
+                        <input 
+                            type="text" 
+                            id="input-room-code" 
+                            maxlength="6" 
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="ใส่รหัส 4-6 หลัก" 
+                            class="w-full text-center text-xl font-bold tracking-widest font-mono bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                        >
+                        <button id="btn-join-room" type="button" class="shrink-0 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-medium px-5 py-3 rounded-xl text-sm sm:text-base transition shadow-sm">
+                            เข้าห้อง
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
+                        <span>* เชื่อมต่ออัตโนมัติแบบเรียลไทม์</span>
+                        <button id="btn-new-room" type="button" class="text-blue-600 hover:underline font-medium">
+                            + สร้างรหัสห้องใหม่
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ส่วนที่ 2: พื้นที่อัปโหลดรูปภาพ (Upload Dropzone) -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+            <input type="file" id="file-input" multiple accept="image/jpeg, image/png, image/webp, image/gif" class="hidden">
+            
+            <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all duration-200 bg-slate-50/50 hover:bg-blue-50/30 flex flex-col items-center justify-center group">
+                <div class="w-16 h-16 rounded-2xl bg-blue-100/80 text-blue-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-800 mb-1">
+                    แตะเพื่อเลือกรูปภาพ หรือลากไฟล์มาวางที่นี่
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-md">
+                    เลือกส่งได้หลายรูปพร้อมกัน รองรับ JPG, PNG, WEBP, GIF (ระบบจะปรับขนาดอัตโนมัติให้ส่งไวและคมชัด)
+                </p>
+                <button type="button" class="mt-4 bg-blue-600 group-hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-xl text-sm shadow-sm transition">
+                    เลือกรูปภาพจากเครื่อง
+                </button>
+            </div>
+
+            <!-- แถบสถานะกำลังส่งรูป (ซ่อนไว้เมื่อไม่ได้ส่ง) -->
+            <div id="upload-progress-container" class="hidden mt-4 bg-blue-50 border border-blue-200 rounded-2xl p-4">
+                <div class="flex items-center justify-between text-sm font-medium text-blue-900 mb-2">
+                    <span id="upload-status-text" class="flex items-center gap-2">
+                        <svg class="animate-spin h-4 w-4 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        กำลังส่งรูปภาพ...
+                    </span>
+                    <span id="upload-percent-text">0%</span>
+                </div>
+                <div class="w-full bg-blue-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="upload-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ส่วนที่ 3: รายการรูปภาพในห้อง (Gallery Grid) -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-lg font-bold text-slate-900">รูปภาพในห้องนี้</h2>
+                    <span id="image-count-badge" class="bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-full">
+                        0 รูป
+                    </span>
+                </div>
+
+                <!-- ปุ่มจัดการทั้งหมด -->
+                <div id="bulk-actions" class="hidden flex items-center gap-2">
+                    <button id="btn-download-all" type="button" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-medium px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        ดาวน์โหลดทั้งหมด
+                    </button>
+                    <button id="btn-clear-room" type="button" class="flex items-center justify-center gap-1.5 bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 border border-rose-200 font-medium px-3.5 py-2.5 rounded-xl text-sm transition" title="ลบรูปทั้งหมดในห้อง">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        <span class="hidden sm:inline">ล้างห้อง</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- สถานะเมื่อยังไม่มีรูปภาพ -->
+            <div id="empty-state" class="py-12 text-center flex flex-col items-center justify-center text-slate-400">
+                <div class="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mb-3">
+                    <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <p class="text-base font-medium text-slate-500">ยังไม่มีรูปภาพในห้องนี้</p>
+                <p class="text-xs sm:text-sm mt-1">อัปโหลดรูปจากคอมหรือมือถือ รูปจะเด้งขึ้นมาที่นี่ทันที!</p>
+            </div>
+
+            <!-- ตารางแสดงรูปภาพ (Grid) -->
+            <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-5">
+                <!-- การ์ดรูปภาพจะถูกเพิ่มที่นี่ผ่าน JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ส่วนท้าย (Footer) -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        <p>ส่งรูปข้ามเครื่อง • ปลอดภัย เชื่อมต่อตรงผ่านห้องรหัสส่วนตัว</p>
+    </footer>
+
+    <!-- Modal แสดง QR Code -->
+    <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl transform transition-all">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900">สแกนเพื่อเปิดห้องบนมือถือ</h3>
+                <button id="btn-close-qr" type="button" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <p class="text-sm text-slate-500 mb-5">
+                ใช้กล้องมือถือสแกน QR Code ด้านล่างนี้ เพื่อเข้าห้องรหัส <strong id="qr-room-label" class="text-blue-600 font-mono text-base">------</strong> ทันที
+            </p>
+
+            <!-- กล่องแสดง QR Code -->
+            <div class="bg-white p-4 rounded-2xl border-2 border-slate-100 inline-block shadow-inner mb-5">
+                <div id="qrcode-container" class="flex items-center justify-center"></div>
+            </div>
+
+            <div class="space-y-2">
+                <button id="btn-copy-link" type="button" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                    </svg>
+                    คัดลอกลิงก์ห้องนี้
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ยืนยันการล้างห้อง (แทนการใช้ confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2">ยืนยันการลบรูปทั้งหมด?</h3>
+            <p class="text-sm text-slate-500 mb-6">
+                รูปภาพทั้งหมดในห้อง <span id="confirm-room-code" class="font-bold text-slate-700"></span> จะถูกลบออกจากทุกอุปกรณ์ที่เชื่อมต่ออยู่
+            </p>
+            <div class="flex gap-3">
+                <button id="btn-cancel-clear" type="button" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 rounded-xl text-sm transition">
+                    ยกเลิก
+                </button>
+                <button id="btn-confirm-clear" type="button" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-medium py-2.5 rounded-xl text-sm transition shadow-sm">
+                    ลบรูปทั้งหมด
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ดูรูปขนาดเต็ม (Lightbox) -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-xs flex flex-col justify-between p-4">
+        <div class="flex justify-between items-center text-white max-w-4xl w-full mx-auto py-2">
+            <span id="preview-filename" class="text-sm font-medium truncate pr-4">image.jpg</span>
+            <button id="btn-close-preview" type="button" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="flex-grow flex items-center justify-center overflow-hidden my-2">
+            <img id="preview-image" src="" alt="ตัวอย่างรูปภาพ" class="max-h-[75vh] max-w-full object-contain rounded-xl shadow-2xl">
+        </div>
+        <div class="max-w-md w-full mx-auto pb-2">
+            <button id="btn-preview-download" type="button" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3.5 px-6 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                บันทึกรูปนี้ลงเครื่อง
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast แจ้งเตือนมุมล่าง -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-max max-w-[90vw]"></div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. ตั้งค่า Firebase และการยืนยันตัวตน
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'quickdrop-th-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db;
+        let currentUser = null;
+        let currentRoomCode = '';
+        let unsubscribeImages = null;
+        let unsubscribePresence = null;
+        let presenceInterval = null;
+        let roomImagesList = []; // เก็บรายการรูปภาพปัจจุบันในหน่วยความจำ
+
+        // รหัสประจำตัวเครื่องนี้ (Session ID) สำหรับนับจำนวนอุปกรณ์ในห้อง
+        const deviceSessionId = crypto.randomUUID ? crypto.randomUUID() : 'dev-' + Math.random().toString(36).substring(2, 10);
+        const deviceType = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'มือถือ' : 'คอมพิวเตอร์';
+
+        // อ้างอิง DOM Elements
+        const statusBadge = document.getElementById('connection-badge');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const currentRoomCodeEl = document.getElementById('current-room-code');
+        const deviceCountBadge = document.getElementById('device-count-badge');
+        const inputRoomCode = document.getElementById('input-room-code');
+        const galleryGrid = document.getElementById('gallery-grid');
+        const emptyState = document.getElementById('empty-state');
+        const imageCountBadge = document.getElementById('image-count-badge');
+        const bulkActions = document.getElementById('bulk-actions');
+
+        // ==========================================
+        // 2. ฟังก์ชันช่วยเหลือ (UI & Utilities)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-slate-900 text-white border-slate-700',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-blue-600 text-white border-blue-500'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-4 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // แสดงแอนิเมชันเข้า
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            // ลบออกอัตโนมัติหลัง 3 วินาที
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function setConnectionStatus(state, text) {
+            statusText.textContent = text;
+            if (state === 'connected') {
+                statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs sm:text-sm font-medium transition-colors';
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+            } else if (state === 'error') {
+                statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium transition-colors';
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+            } else {
+                statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs sm:text-sm font-medium transition-colors';
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+            }
+        }
+
+        // สุ่มรหัสห้อง 6 หลัก
+        function generateRoomCode() {
+            return Math.floor(100000 + Math.random() * 900000).toString();
+        }
+
+        // ดึงรหัสห้องจาก URL หรือสร้างใหม่
+        function getInitialRoomCode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomParam = urlParams.get('room');
+            if (roomParam && /^[0-9]{4,6}$/.test(roomParam.trim())) {
+                return roomParam.trim();
+            }
+            return generateRoomCode();
+        }
+
+        // อัปเดต URL โดยไม่รีเฟรชหน้า
+        function updateUrlRoomParam(code) {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('room', code);
+                window.history.replaceState({}, '', url.toString());
+            } catch (e) {
+                // กรณีรันใน iframe ที่ไม่อนุญาตให้เปลี่ยน history
+            }
+        }
+
+        // คัดลอกข้อความลงคลิปบอร์ด (รองรับ iframe)
+        function copyToClipboard(text, successMsg) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // ==========================================
+        // 3. ระบบบีบอัดรูปภาพอัตโนมัติ (เพื่อความรวดเร็วและไม่เกินขนาด Firestore 1MB)
+        // ==========================================
+        function compressImageToDataURL(file) {
+            return new Promise((resolve, reject) => {
+                // หากเป็น GIF ขนาดเล็กกว่า 700KB ให้ส่งต้นฉบับเพื่อรักษาภาพเคลื่อนไหว
+                if (file.type === 'image/gif' && file.size < 700 * 1024) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve({
+                        dataUrl: e.target.result,
+                        width: 0,
+                        height: 0,
+                        sizeBytes: file.size
+                    });
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        // จำกัดความละเอียดสูงสุดที่ 1600px (คมชัดมากสำหรับมือถือและหน้าจอทั่วไป)
+                        const MAX_DIMENSION = 1600;
+                        if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+                            if (width > height) {
+                                height = Math.round((height * MAX_DIMENSION) / width);
+                                width = MAX_DIMENSION;
+                            } else {
+                                width = Math.round((width * MAX_DIMENSION) / height);
+                                height = MAX_DIMENSION;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        
+                        // เติมพื้นหลังสีขาวกรณีแปลงไฟล์โปร่งใสเป็น JPEG
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, width, height);
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        // ปรับคุณภาพให้ขนาดไฟล์ไม่เกิน ~750KB (เพื่อความปลอดภัยของขีดจำกัด 1MB ใน Firestore)
+                        let quality = 0.85;
+                        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        
+                        while (dataUrl.length > 900000 && quality > 0.3) {
+                            quality -= 0.15;
+                            dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        }
+
+                        resolve({
+                            dataUrl,
+                            width,
+                            height,
+                            sizeBytes: Math.round((dataUrl.length * 3) / 4)
+                        });
+                    };
+                    img.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+                    img.src = event.target.result;
+                };
+                reader.onerror = () => reject(new Error('เกิดข้อผิดพลาดในการเปิดไฟล์'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // แปลงขนาดไฟล์เป็นข้อความอ่านง่าย
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        // ==========================================
+        // 4. ระบบเชื่อมต่อห้องแบบเรียลไทม์ (Firestore)
+        // ==========================================
+        async function joinRoom(roomCode) {
+            if (!currentUser || !db) return;
+
+            // ยกเลิกการฟังข้อมูลห้องเก่า
+            if (unsubscribeImages) {
+                unsubscribeImages();
+                unsubscribeImages = null;
+            }
+            if (unsubscribePresence) {
+                unsubscribePresence();
+                unsubscribePresence = null;
+            }
+            if (presenceInterval) {
+                clearInterval(presenceInterval);
+                presenceInterval = null;
+            }
+
+            currentRoomCode = roomCode;
+            currentRoomCodeEl.textContent = roomCode;
+            updateUrlRoomParam(roomCode);
+
+            // 1. บันทึกสถานะอุปกรณ์ออนไลน์ในห้อง (Presence)
+            const presenceCollection = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_devices`);
+            const myDeviceDoc = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_devices`, deviceSessionId);
+
+            const updateHeartbeat = async () => {
+                if (!currentUser) return;
+                try {
+                    await setDoc(myDeviceDoc, {
+                        deviceId: deviceSessionId,
+                        deviceType: deviceType,
+                        lastSeen: Date.now()
+                    });
+                } catch (err) {
+                    console.error("Presence error:", err);
+                }
+            };
+
+            await updateHeartbeat();
+            presenceInterval = setInterval(updateHeartbeat, 15000); // อัปเดตทุก 15 วินาที
+
+            // ฟังจำนวนอุปกรณ์ที่ออนไลน์ในห้องนี้
+            unsubscribePresence = onSnapshot(presenceCollection, (snapshot) => {
+                const now = Date.now();
+                let activeCount = 0;
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    // นับเครื่องที่อัปเดตภายใน 45 วินาทีล่าสุด
+                    if (data.lastSeen && (now - data.lastSeen) < 45000) {
+                        activeCount++;
+                    }
+                });
+                activeCount = Math.max(1, activeCount);
+                deviceCountBadge.textContent = `${activeCount} เครื่องในห้อง`;
+                if (activeCount > 1) {
+                    deviceCountBadge.className = 'bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold animate-pulse-soft';
+                } else {
+                    deviceCountBadge.className = 'bg-slate-200/80 text-slate-600 px-2.5 py-0.5 rounded-full text-[11px] font-semibold';
+                }
+            }, (error) => {
+                console.error("Presence snapshot error:", error);
+            });
+
+            // 2. ฟังรายการรูปภาพในห้องแบบเรียลไทม์ (Strict Rule 1 & Rule 2: ไม่ใช้ orderBy/where ซับซ้อน)
+            const imagesCollection = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_images`);
+            
+            unsubscribeImages = onSnapshot(imagesCollection, (snapshot) => {
+                const images = [];
+                snapshot.forEach((docSnap) => {
+                    images.push({
+                        id: docSnap.id,
+                        ...docSnap.data()
+                    });
+                });
+
+                // เรียงลำดับรูปใหม่ล่าสุดขึ้นก่อนใน JavaScript Memory
+                images.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                roomImagesList = images;
+                renderGallery(images);
+            }, (error) => {
+                console.error("Images snapshot error:", error);
+                showToast('เกิดข้อผิดพลาดในการซิงค์ข้อมูลห้อง', 'error');
+            });
+        }
+
+        // ==========================================
+        // 5. แสดงผลรายการรูปภาพและการดาวน์โหลด
+        // ==========================================
+        function renderGallery(images) {
+            imageCountBadge.textContent = `${images.length} รูป`;
+
+            if (images.length === 0) {
+                emptyState.classList.remove('hidden');
+                bulkActions.classList.add('hidden');
+                galleryGrid.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            bulkActions.classList.remove('hidden');
+            galleryGrid.innerHTML = '';
+
+            images.forEach((img) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-shadow group';
+
+                const timeStr = img.createdAt 
+                    ? new Date(img.createdAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) 
+                    : '';
+                const sizeStr = img.sizeBytes ? ` • ${formatBytes(img.sizeBytes)}` : '';
+                const senderStr = img.senderType ? `จาก${img.senderType}` : '';
+
+                card.innerHTML = `
+                    <div class="relative aspect-square bg-slate-200/60 overflow-hidden cursor-pointer view-trigger">
+                        <img src="${img.dataUrl}" alt="${img.fileName || 'รูปภาพ'}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+                        
+                        <!-- ปุ่มลบรูปเดี่ยวมุมขวาบน -->
+                        <button type="button" class="delete-btn absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-slate-900/60 hover:bg-rose-600 text-white flex items-center justify-center backdrop-blur-xs transition" title="ลบรูปนี้">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+
+                        <!-- ป้ายข้อมูลด้านล่างรูป -->
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent p-2.5 text-white text-[11px] flex justify-between items-end">
+                            <span class="truncate max-w-[65%] font-medium">${img.fileName || 'รูปภาพ'}</span>
+                            <span class="opacity-90 shrink-0">${timeStr}${sizeStr}</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-white flex flex-col gap-2">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 px-0.5">
+                            <span>${senderStr}</span>
+                            <span>แตะที่รูปเพื่อขยาย</span>
+                        </div>
+                        <button type="button" class="download-btn w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm shadow-blue-600/15 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            ดาวน์โหลด
+                        </button>
+                    </div>
+                `;
+
+                // กดเพื่อดูรูปใหญ่
+                card.querySelector('.view-trigger').addEventListener('click', (e) => {
+                    if (e.target.closest('.delete-btn')) return;
+                    openPreviewModal(img);
+                });
+
+                // กดปุ่มดาวน์โหลดลงเครื่องทันที
+                card.querySelector('.download-btn').addEventListener('click', () => {
+                    triggerDirectDownload(img.dataUrl, img.fileName || `photo_${img.id}.jpg`);
+                });
+
+                // กดปุ่มลบรูปเดี่ยว
+                card.querySelector('.delete-btn').addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await deleteSingleImage(img.id);
+                });
+
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        // บังคับดาวน์โหลดไฟล์ลงเครื่องทันที
+        function triggerDirectDownload(dataUrl, fileName) {
+            try {
+                // แปลง Data URL เป็น Blob เพื่อให้เบราว์เซอร์มือถือและคอมดาวน์โหลดได้เสถียรที่สุด
+                const arr = dataUrl.split(',');
+                const mime = arr[0].match(/:(.*?);/)[1];
+                const bstr = atob(arr[1]);
+                let n = bstr.length;
+                const u8arr = new Uint8Array(n);
+                while (n--) {
+                    u8arr[n] = bstr.charCodeAt(n);
+                }
+                const blob = new Blob([u8arr], { type: mime });
+                const blobUrl = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                // ตรวจสอบนามสกุลไฟล์ให้ตรง
+                let safeName = fileName;
+                if (!safeName.match(/\.(jpg|jpeg|png|webp|gif)$/i)) {
+                    safeName += '.jpg';
+                }
+                link.download = safeName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                showToast(`กำลังดาวน์โหลด "${safeName}"`, 'success');
+            } catch (err) {
+                console.error("Download error:", err);
+                showToast('เกิดข้อผิดพลาดในการดาวน์โหลด', 'error');
+            }
+        }
+
+        // ดาวน์โหลดรูปทั้งหมดเป็นไฟล์ ZIP
+        async function downloadAllImagesAsZip() {
+            if (roomImagesList.length === 0) return;
+
+            if (roomImagesList.length === 1) {
+                const img = roomImagesList[0];
+                triggerDirectDownload(img.dataUrl, img.fileName || 'image_1.jpg');
+                return;
+            }
+
+            const btn = document.getElementById('btn-download-all');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-pulse">กำลังรวมไฟล์...</span>`;
+
+            try {
+                const zip = new JSZip();
+                roomImagesList.forEach((img, index) => {
+                    const base64Data = img.dataUrl.split(',')[1];
+                    let name = img.fileName || `photo_${index + 1}.jpg`;
+                    // ป้องกันชื่อไฟล์ซ้ำใน ZIP
+                    name = `${index + 1}_${name}`;
+                    if (!name.match(/\.(jpg|jpeg|png|webp|gif)$/i)) {
+                        name += '.jpg';
+                    }
+                    zip.file(name, base64Data, { base64: true });
+                });
+
+                const content = await zip.generateAsync({ type: 'blob' });
+                const zipUrl = URL.createObjectURL(content);
+                const link = document.createElement('a');
+                link.href = zipUrl;
+                link.download = `photos_room_${currentRoomCode}.zip`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                setTimeout(() => URL.revokeObjectURL(zipUrl), 5000);
+                showToast(`ดาวน์โหลดทั้งหมด ${roomImagesList.length} รูปเรียบร้อย!`, 'success');
+            } catch (err) {
+                console.error("ZIP error:", err);
+                showToast('ไม่สามารถรวมไฟล์ ZIP ได้ กรุณากดโหลดทีละรูป', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        // ลบรูปภาพ 1 รูป
+        async function deleteSingleImage(imageId) {
+            if (!currentUser || !db) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_images`, imageId);
+                await deleteDoc(docRef);
+                showToast('ลบรูปภาพแล้ว', 'info');
+            } catch (err) {
+                console.error("Delete error:", err);
+                showToast('ไม่สามารถลบรูปภาพได้', 'error');
+            }
+        }
+
+        // ลบรูปภาพทั้งหมดในห้อง
+        async function clearAllRoomImages() {
+            if (!currentUser || !db || roomImagesList.length === 0) return;
+            try {
+                const deletePromises = roomImagesList.map(img => {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_images`, img.id);
+                    return deleteDoc(docRef);
+                });
+                await Promise.all(deletePromises);
+                showToast('ล้างรูปภาพทั้งหมดในห้องเรียบร้อย', 'success');
+            } catch (err) {
+                console.error("Clear room error:", err);
+                showToast('เกิดข้อผิดพลาดในการล้างห้อง', 'error');
+            }
+        }
+
+        // ==========================================
+        // 6. การอัปโหลดรูปภาพเข้าห้อง
+        // ==========================================
+        async function handleFilesUpload(files) {
+            if (!currentUser || !db) {
+                showToast('กรุณารอการเชื่อมต่อสักครู่...', 'error');
+                return;
+            }
+
+            const validFiles = Array.from(files).filter(file => 
+                ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)
+            );
+
+            if (validFiles.length === 0) {
+                showToast('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WEBP, GIF)', 'error');
+                return;
+            }
+
+            const progressContainer = document.getElementById('upload-progress-container');
+            const progressBar = document.getElementById('upload-progress-bar');
+            const statusTextEl = document.getElementById('upload-status-text');
+            const percentTextEl = document.getElementById('upload-percent-text');
+
+            progressContainer.classList.remove('hidden');
+            progressBar.style.width = '5%';
+            percentTextEl.textContent = '0%';
+
+            const imagesCollection = collection(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_images`);
+            let uploadedCount = 0;
+
+            for (let i = 0; i < validFiles.length; i++) {
+                const file = validFiles[i];
+                statusTextEl.innerHTML = `
+                    <svg class="animate-spin h-4 w-4 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    กำลังส่งรูปที่ ${i + 1} จาก ${validFiles.length}...
+                `;
+
+                try {
+                    const compressed = await compressImageToDataURL(file);
+                    
+                    await addDoc(imagesCollection, {
+                        fileName: file.name,
+                        dataUrl: compressed.dataUrl,
+                        sizeBytes: compressed.sizeBytes,
+                        senderId: deviceSessionId,
+                        senderType: deviceType,
+                        createdAt: Date.now()
+                    });
+
+                    uploadedCount++;
+                    const percent = Math.round((uploadedCount / validFiles.length) * 100);
+                    progressBar.style.width = `${percent}%`;
+                    percentTextEl.textContent = `${percent}%`;
+                } catch (err) {
+                    console.error("Upload single file error:", err);
+                    showToast(`ส่งไฟล์ ${file.name} ไม่สำเร็จ`, 'error');
+                }
+            }
+
+            if (uploadedCount > 0) {
+                showToast(`ส่งรูปภาพสำเร็จ ${uploadedCount} รูป!`, 'success');
+            }
+
+            setTimeout(() => {
+                progressContainer.classList.add('hidden');
+                progressBar.style.width = '0%';
+            }, 1000);
+        }
+
+        // ==========================================
+        // 7. การจัดการ Event Listeners ทั้งหมด
+        // ==========================================
+        function setupEventListeners() {
+            // คัดลอกรหัสห้อง
+            document.getElementById('btn-copy-code').addEventListener('click', () => {
+                copyToClipboard(currentRoomCode, `คัดลอกรหัสห้อง ${currentRoomCode} แล้ว!`);
+            });
+
+            // แสดง QR Code Modal
+            const qrModal = document.getElementById('qr-modal');
+            document.getElementById('btn-show-qr').addEventListener('click', () => {
+                document.getElementById('qr-room-label').textContent = currentRoomCode;
+                const qrContainer = document.getElementById('qrcode-container');
+                qrContainer.innerHTML = '';
+
+                // สร้างลิงก์พร้อมพารามิเตอร์ ?room=XXXXXX
+                const shareUrl = new URL(window.location.href);
+                shareUrl.searchParams.set('room', currentRoomCode);
+
+                new QRCode(qrContainer, {
+                    text: shareUrl.toString(),
+                    width: 200,
+                    height: 200,
+                    colorDark: "#0f172a",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+
+                qrModal.classList.remove('hidden');
+            });
+
+            document.getElementById('btn-close-qr').addEventListener('click', () => {
+                qrModal.classList.add('hidden');
+            });
+
+            qrModal.addEventListener('click', (e) => {
+                if (e.target === qrModal) qrModal.classList.add('hidden');
+            });
+
+            // คัดลอกลิงก์ในหน้า QR Modal
+            document.getElementById('btn-copy-link').addEventListener('click', () => {
+                const shareUrl = new URL(window.location.href);
+                shareUrl.searchParams.set('room', currentRoomCode);
+                copyToClipboard(shareUrl.toString(), 'คัดลอกลิงก์ห้องสำหรับส่งให้เครื่องอื่นแล้ว!');
+            });
+
+            // เข้าร่วมห้องอื่นด้วยรหัส
+            const handleJoinAction = () => {
+                const code = inputRoomCode.value.trim();
+                if (!/^[0-9]{4,6}$/.test(code)) {
+                    showToast('กรุณากรอกรหัสห้องเป็นตัวเลข 4-6 หลัก', 'error');
+                    inputRoomCode.focus();
+                    return;
+                }
+                if (code === currentRoomCode) {
+                    showToast('คุณอยู่ในห้องนี้อยู่แล้ว', 'info');
+                    inputRoomCode.value = '';
+                    return;
+                }
+                joinRoom(code);
+                inputRoomCode.value = '';
+                showToast(`เชื่อมต่อเข้าห้อง ${code} เรียบร้อย!`, 'success');
+            };
+
+            document.getElementById('btn-join-room').addEventListener('click', handleJoinAction);
+            inputRoomCode.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleJoinAction();
+            });
+
+            // สร้างรหัสห้องใหม่
+            document.getElementById('btn-new-room').addEventListener('click', () => {
+                const newCode = generateRoomCode();
+                joinRoom(newCode);
+                showToast(`สร้างห้องใหม่รหัส ${newCode} แล้ว`, 'info');
+            });
+
+            // Dropzone & File Input
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('file-input');
+
+            dropzone.addEventListener('click', () => fileInput.click());
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleFilesUpload(e.target.files);
+                    fileInput.value = ''; // รีเซ็ตเพื่อให้เลือกไฟล์เดิมซ้ำได้
+                }
+            });
+
+            // Drag & Drop Events
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.add('drag-active');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove('drag-active');
+                });
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files.length > 0) {
+                    handleFilesUpload(dt.files);
+                }
+            });
+
+            // รองรับการวางรูปจากคลิปบอร์ด (Ctrl+V / Cmd+V) บนคอมพิวเตอร์
+            window.addEventListener('paste', (e) => {
+                if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
+                    handleFilesUpload(e.clipboardData.files);
+                }
+            });
+
+            // ดาวน์โหลดทั้งหมด
+            document.getElementById('btn-download-all').addEventListener('click', downloadAllImagesAsZip);
+
+            // ล้างห้อง (เปิด Modal ยืนยัน)
+            const confirmModal = document.getElementById('confirm-modal');
+            document.getElementById('btn-clear-room').addEventListener('click', () => {
+                document.getElementById('confirm-room-code').textContent = currentRoomCode;
+                confirmModal.classList.remove('hidden');
+            });
+
+            document.getElementById('btn-cancel-clear').addEventListener('click', () => {
+                confirmModal.classList.add('hidden');
+            });
+
+            document.getElementById('btn-confirm-clear').addEventListener('click', async () => {
+                confirmModal.classList.add('hidden');
+                await clearAllRoomImages();
+            });
+
+            // Preview Modal
+            const previewModal = document.getElementById('preview-modal');
+            document.getElementById('btn-close-preview').addEventListener('click', () => {
+                previewModal.classList.add('hidden');
+            });
+            previewModal.addEventListener('click', (e) => {
+                if (e.target === previewModal) previewModal.classList.add('hidden');
+            });
+        }
+
+        // เปิดดูรูปขนาดเต็ม
+        function openPreviewModal(img) {
+            const previewModal = document.getElementById('preview-modal');
+            const previewImg = document.getElementById('preview-image');
+            const previewFilename = document.getElementById('preview-filename');
+            const downloadBtn = document.getElementById('btn-preview-download');
+
+            previewImg.src = img.dataUrl;
+            previewFilename.textContent = img.fileName || 'รูปภาพ';
+            
+            // ผูกปุ่มดาวน์โหลดใหม่
+            const newBtn = downloadBtn.cloneNode(true);
+            downloadBtn.parentNode.replaceChild(newBtn, downloadBtn);
+            newBtn.addEventListener('click', () => {
+                triggerDirectDownload(img.dataUrl, img.fileName || 'photo.jpg');
+            });
+
+            previewModal.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 8. เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        // ==========================================
+        async function initApp() {
+            setupEventListeners();
+            const initialCode = getInitialRoomCode();
+            currentRoomCodeEl.textContent = initialCode;
+
+            if (!firebaseConfig) {
+                setConnectionStatus('error', 'ไม่พบการตั้งค่าระบบ');
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: ทำการ Auth ก่อนเข้าถึงฐานข้อมูลเสมอ
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUser = user;
+                        setConnectionStatus('connected', 'พร้อมใช้งานเรียลไทม์');
+                        joinRoom(initialCode);
+                    }
+                });
+            } catch (error) {
+                console.error("Firebase Init Error:", error);
+                setConnectionStatus('error', 'เชื่อมต่อขัดข้อง');
+                showToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณารีเฟรชหน้าเว็บ', 'error');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
